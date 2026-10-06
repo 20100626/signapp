@@ -37,7 +37,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("账号") {
+                Section {
                     if auth.isSignedIn {
                         HStack {
                             Text("Apple ID")
@@ -71,6 +71,8 @@ struct HomeView: View {
                             }
                         }
                     }
+                } header: {
+                    Text("账号")
                 } footer: {
                     Text("只有在签名或续签时才需要登录，平时不用登。")
                         .font(.caption)
