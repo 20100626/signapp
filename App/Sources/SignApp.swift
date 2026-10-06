@@ -1,7 +1,7 @@
 import SwiftUI
 
-// 签名助手 - P1：Apple ID 登录（含 2FA）+ Keychain 会话管理
-// P2 接入签名流水线，P3 接入本机安装，P4 接入后台自动续签
+// 签名助手 - P2：签名流水线（选 IPA → 门户全链 → 本机签名 → 重打包）
+// P3 接入本机安装，P4 接入后台自动续签
 // 技术方案见 docs: ~/workspace/goals/signapp/hidden_files/TECH_DESIGN.md
 
 @main
@@ -32,10 +32,11 @@ struct RootView: View {
     }
 }
 
-// MARK: - 首页（P1：账号状态；P2 起加签名功能）
+// MARK: - 首页（P2：签名入口 + 已签名列表）
 @MainActor
 struct HomeView: View {
     @ObservedObject private var auth = AuthManager.shared
+    @StateObject private var store = SignedAppStore.shared
 
     var body: some View {
         NavigationStack {
@@ -56,16 +57,42 @@ struct HomeView: View {
                 }
 
                 Section("签名") {
-                    HStack {
-                        Image(systemName: "signature")
-                            .foregroundStyle(.tint)
-                        Text("导入 IPA 并签名")
-                            .foregroundStyle(.secondary)
-                        Spacer()
+                    NavigationLink {
+                        ImportView()
+                    } label: {
+                        HStack {
+                            Image(systemName: "signature")
+                                .foregroundStyle(.tint)
+                            Text("导入 IPA 并签名")
+                        }
                     }
-                    Text("P2 接入")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                }
+
+                Section("已签名") {
+                    if store.apps.isEmpty {
+                        Text("暂无已签名的 App")
+                            .foregroundStyle(.tertiary)
+                    } else {
+                        ForEach(store.apps) { app in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(app.name).font(.headline)
+                                Text(app.bundleID)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                Text("描述文件\(app.expiryText)")
+                                    .font(.caption)
+                                    .foregroundStyle(app.daysUntilExpiry < 0 ? .red : .secondary)
+                            }
+                            .padding(.vertical, 4)
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    store.remove(app)
+                                } label: {
+                                    Text("删除")
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Section {
