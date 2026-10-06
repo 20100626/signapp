@@ -8,6 +8,9 @@ packages:
   SideSign:
     url: https://github.com/SideStore/SideSign
     revision: 6b68651697f99791ef85404b7aea1891a26a285d
+  Minimuxer:
+    url: https://github.com/SideStore/minimuxer
+    revision: 12be70dc2627307a16bfd2dc7a009080d5bec909
 
 targets:
   SignApp:
@@ -18,6 +21,8 @@ targets:
     dependencies:
       - package: SideSign
         product: SideSign
+      - package: Minimuxer
+        product: Minimuxer
     settings:
       GENERATE_INFOPLIST_FILE: "NO"
       INFOPLIST_FILE: "App/Info.plist"
