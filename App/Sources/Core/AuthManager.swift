@@ -162,7 +162,14 @@ final class AuthManager: ObservableObject {
     func ensureSession() async throws -> AuthSession {
         if let stored = KeychainStore.shared.loadAuthSession() {
             do {
-                _ = try await portal.fetchTeams(for: stored.account, session: stored.session)
+                let teams = try await portal.fetchTeams(for: stored.account, session: stored.session)
+                // 探活成功：补上 team（钥匙串恢复的 session 可能没走过 finishSignIn）
+                if team == nil {
+                    team = teams.first(where: { $0.type == .free }) ?? teams.first
+                }
+                if case .signedOut = state {
+                    state = .signedIn(appleID: stored.account.appleID)
+                }
                 return stored
             } catch {
                 guard Self.isUnauthorized(error) else { throw error }
