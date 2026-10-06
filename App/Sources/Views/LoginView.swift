@@ -5,6 +5,8 @@ import SideSign
 @MainActor
 struct LoginView: View {
     @ObservedObject private var auth = AuthManager.shared
+    // 直接观察 2FA 协调器：pendingRequest 变化时必须刷新本视图，否则 2FA 弹窗弹不出、登录一直转圈
+    @ObservedObject private var twoFactor = AuthManager.shared.twoFactor
     @Environment(\.dismiss) private var dismiss
     @State private var appleID: String = ""
     @State private var password: String = ""
@@ -78,7 +80,7 @@ struct LoginView: View {
                 if case .signedIn = newState { dismiss() }
             }
             .sheet(isPresented: twoFactorPresented) {
-                TwoFactorView(coordinator: auth.twoFactor)
+                TwoFactorView(coordinator: twoFactor)
             }
         }
     }
@@ -90,9 +92,9 @@ struct LoginView: View {
 
     private var twoFactorPresented: Binding<Bool> {
         Binding(
-            get: { auth.twoFactor.pendingRequest != nil },
+            get: { twoFactor.pendingRequest != nil },
             set: { showing in
-                if !showing { auth.twoFactor.cancel() }
+                if !showing { twoFactor.cancel() }
             }
         )
     }
