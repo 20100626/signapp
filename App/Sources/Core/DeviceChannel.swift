@@ -14,6 +14,7 @@ enum ChannelError: LocalizedError {
     case udidUnavailable
     case sendFailed(String)
     case installFailed(String)
+    case profileInstallFailed(String)
     case tunnelNoFoldback
 
     var errorDescription: String? {
@@ -34,6 +35,8 @@ enum ChannelError: LocalizedError {
             return "传输安装包失败：\(d)"
         case .installFailed(let d):
             return "安装失败：\(d)"
+        case .profileInstallFailed(let d):
+            return "安装描述文件失败：\(d)"
         }
     }
 }
@@ -209,6 +212,17 @@ final class DeviceChannel: @unchecked Sendable {
             throw ChannelError.installFailed(Self.describe(e))
         } catch {
             throw ChannelError.installFailed(error.localizedDescription)
+        }
+    }
+
+    // MARK: - P4：只安装描述文件（续签用，不重装 App 本体）
+    func installProfile(_ data: Data) async throws {
+        do {
+            try await muxer.core.installProvisioningProfile(profile: data)
+        } catch let e as MinimuxerError {
+            throw ChannelError.profileInstallFailed(Self.describe(e))
+        } catch {
+            throw ChannelError.profileInstallFailed(error.localizedDescription)
         }
     }
 
