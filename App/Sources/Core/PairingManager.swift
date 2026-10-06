@@ -20,7 +20,7 @@ enum PairingError: LocalizedError {
     }
 }
 
-final class PairingManager {
+final class PairingManager: @unchecked Sendable {
     static let shared = PairingManager()
 
     static let remoteRPFileName = "PairingFile_RemoteRP.plist"
@@ -58,7 +58,7 @@ final class PairingManager {
         let dict = try parsePlist(data)
         let proto = try validatePairingDict(dict)
         let target = (proto == "rppairing") ? remoteRPURL : lockdownURL
-        try data.write(to: target, options: .atomic)
+        try data.write(to: target, options: Data.WritingOptions.atomic)
     }
 
     // MARK: - 配对文件校验（自研，不依赖 minimuxer 内部模块）
@@ -108,7 +108,12 @@ final class PairingManager {
             outPath: documents.path,
             resolveFileName: nil
         ) { [weak self] result in
-            self?.finishPairing(result, completion: completion)
+            switch result {
+            case .success(let record):
+                self?.handlePairSuccess(pairingFilePath: record.pairingFilePath, completion: completion)
+            case .failure(let e):
+                DispatchQueue.main.async { completion(.failure(e)) }
+            }
         }
     }
 
@@ -132,7 +137,12 @@ final class PairingManager {
             outPath: documents.path,
             resolveFileName: nil
         ) { [weak self] result in
-            self?.finishPairing(result, completion: completion)
+            switch result {
+            case .success(let record):
+                self?.handlePairSuccess(pairingFilePath: record.pairingFilePath, completion: completion)
+            case .failure(let e):
+                DispatchQueue.main.async { completion(.failure(e)) }
+            }
         }
     }
 
@@ -152,26 +162,21 @@ final class PairingManager {
     }
 
     // MARK: - 配对产物落盘
-    private func finishPairing(_ result: Result<PairedDeviceRecord, Error>,
-                               completion: @escaping (Result<URL, Error>) -> Void) {
-        switch result {
-        case .success(let record):
-            do {
-                let src = URL(fileURLWithPath: record.pairingFilePath)
-                let data = try Data(contentsOf: src)
-                let dict = try parsePlist(data)
-                let proto = try validatePairingDict(dict)
-                let target = (proto == "rppairing") ? remoteRPURL : lockdownURL
-                // 同一文件就不用拷了
-                if src.path != target.path {
-                    try data.write(to: target, options: .atomic)
-                }
-                DispatchQueue.main.async { completion(.success(target)) }
-            } catch {
-                DispatchQueue.main.async { completion(.failure(error)) }
+    private func handlePairSuccess(pairingFilePath: String,
+                                   completion: @escaping (Result<URL, Error>) -> Void) {
+        do {
+            let src = URL(fileURLWithPath: pairingFilePath)
+            let data = try Data(contentsOf: src)
+            let dict = try parsePlist(data)
+            let proto = try validatePairingDict(dict)
+            let target = (proto == "rppairing") ? remoteRPURL : lockdownURL
+            // 同一文件就不用拷了
+            if src.path != target.path {
+                try data.write(to: target, options: Data.WritingOptions.atomic)
             }
-        case .failure(let e):
-            DispatchQueue.main.async { completion(.failure(e)) }
+            DispatchQueue.main.async { completion(.success(target)) }
+        } catch {
+            DispatchQueue.main.async { completion(.failure(error)) }
         }
     }
 
