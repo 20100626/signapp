@@ -42,6 +42,8 @@ struct HomeView: View {
                 Section {
                     if auth.isSignedIn {
                         HStack {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
                             Text("Apple ID")
                             Spacer()
                             Text(auth.signedInAppleID ?? "-")
@@ -110,8 +112,18 @@ struct HomeView: View {
 
                 Section("已签名") {
                     if store.apps.isEmpty {
-                        Text("暂无已签名的 App")
-                            .foregroundStyle(.tertiary)
+                        VStack(spacing: 8) {
+                            Image(systemName: "app.badge")
+                                .font(.system(size: 32))
+                                .foregroundStyle(.tertiary)
+                            Text("暂无已签名的 App")
+                                .foregroundStyle(.tertiary)
+                            Text("点「导入 IPA 并签名」开始")
+                                .font(.caption)
+                                .foregroundStyle(.tertiary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
                     } else {
                         ForEach(store.apps) { app in
                             NavigationLink {
