@@ -128,7 +128,9 @@ final class PairingManager {
         muxer.wirelessPair.onPinReceived = nil
         muxer.wirelessPair.onReadyToPair = nil
         muxer.wirelessPair.onRequestPin = { reply in
-            DispatchQueue.main.async { requestPin(reply) }
+            // reply 来自 minimuxer 非 Sendable API，用盒子包一层再传给 @Sendable 的 requestPin
+            let box = ReplyBox(reply)
+            requestPin({ pin in box.reply(pin) })
         }
         muxer.wirelessPair.trigger(
             targetIp: ip,
@@ -218,4 +220,10 @@ final class PairingManager {
         PersistentKeepalive = 25
         """
     static let wireGuardConfFileName = "SignApp-WireGuard.conf"
+}
+
+// MARK: - 小工具：把 minimuxer 的非 Sendable 回调包成 Sendable（一次性调用，线程安全）
+private final class ReplyBox: @unchecked Sendable {
+    let reply: (String) -> Void
+    init(_ r: @escaping (String) -> Void) { reply = r }
 }
