@@ -14,7 +14,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("账号") {
+            Section {
                 if auth.isSignedIn {
                     LabeledContent("Apple ID", value: auth.signedInAppleID ?? "-")
                     LabeledContent("团队", value: auth.team.map { "\($0.name)" } ?? "加载中…")
@@ -31,6 +31,8 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("账号")
             } footer: {
                 Text("退出登录将清除本机钥匙串中的会话与密码。")
                     .font(.caption)
