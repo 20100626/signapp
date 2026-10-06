@@ -20,7 +20,7 @@ enum AuthError: LocalizedError {
 // 把 SideSign 的 verificationHandler（async 回调）桥接到 SwiftUI 弹窗：
 // 回调进来时挂起 continuation，UI 展示 TwoFactorView，用户操作后 respond() 恢复执行
 @MainActor
-final class TwoFactorCoordinator: ObservableObject {
+final class TwoFactorCoordinator: ObservableObject, @unchecked Sendable {
     @Published private(set) var pendingRequest: TwoFactorRequest?
 
     private var continuation: CheckedContinuation<TwoFactorResponse, Error>?
@@ -61,9 +61,7 @@ final class TwoFactorCoordinator: ObservableObject {
 // MARK: - 认证管理
 @MainActor
 final class AuthManager: ObservableObject {
-    // View 初始化器是非隔离上下文，用 nonisolated(unsafe) 暴露单例引用；
-    // 实例本身仍是 @MainActor 隔离，所有方法/属性访问照常需要 await/主线程
-    nonisolated(unsafe) static let shared = AuthManager()
+    static let shared = AuthManager()
 
     enum State: Equatable {
         case signedOut
@@ -140,9 +138,9 @@ final class AuthManager: ObservableObject {
 
     private func finishSignIn(appleID: String, password: String, session: AuthSession) async throws {
         // 持久化：session JSON + Apple ID + 密码（密码是 7 天静默重登的硬前提）
-        KeychainStore.shared.saveAuthSession(session)
-        KeychainStore.shared.saveAppleID(appleID)
-        KeychainStore.shared.savePassword(password, for: appleID)
+        _ = KeychainStore.shared.saveAuthSession(session)
+        _ = KeychainStore.shared.saveAppleID(appleID)
+        _ = KeychainStore.shared.savePassword(password, for: appleID)
 
         let teams = try await portal.fetchTeams(for: session.account, session: session.session)
         guard let team = teams.first(where: { $0.type == .free }) ?? teams.first else {
