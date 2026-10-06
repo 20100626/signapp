@@ -34,7 +34,8 @@ enum SignError: LocalizedError {
         }
     }
 
-    /// 把 SideSign 库的英文错误映射成中文
+    /// 把 SideSign 库的英文错误映射成中文（调用方均为 @MainActor）
+    @MainActor
     static func from(_ error: Error) -> SignError {
         if let se = error as? SignError { return se }
         if let pe = error as? DeveloperPortalError {
