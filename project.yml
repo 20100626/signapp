@@ -4,15 +4,24 @@ options:
   deploymentTarget:
     iOS: "16.0"
 
+packages:
+  SideSign:
+    url: https://github.com/SideStore/SideSign
+    revision: 6b68651697f99791ef85404b7aea1891a26a285d
+
 targets:
   SignApp:
     type: application
     platform: iOS
     sources:
       - path: App/Sources
+    dependencies:
+      - package: SideSign
+        product: SideSign
     settings:
       GENERATE_INFOPLIST_FILE: "NO"
       INFOPLIST_FILE: "App/Info.plist"
       PRODUCT_BUNDLE_IDENTIFIER: "com.quseqi.signapp"
       MARKETING_VERSION: "0.1"
       CURRENT_PROJECT_VERSION: "1"
+      SWIFT_VERSION: "6.0"
