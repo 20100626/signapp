@@ -6,25 +6,34 @@ import SwiftUI
 
 @main
 struct SignApp: App {
-    @StateObject private var auth = AuthManager.shared
-
     var body: some Scene {
         WindowGroup {
-            Group {
-                if auth.isSignedIn {
-                    HomeView()
-                } else {
-                    LoginView()
-                }
+            RootView()
+        }
+    }
+}
+
+// MARK: - 根视图（@MainActor：持有 AuthManager 单例）
+@MainActor
+struct RootView: View {
+    @StateObject private var auth = AuthManager.shared
+
+    var body: some View {
+        Group {
+            if auth.isSignedIn {
+                HomeView()
+            } else {
+                LoginView()
             }
-            .onAppear {
-                auth.restoreFromKeychain()
-            }
+        }
+        .onAppear {
+            auth.restoreFromKeychain()
         }
     }
 }
 
 // MARK: - 首页（P1：账号状态；P2 起加签名功能）
+@MainActor
 struct HomeView: View {
     @ObservedObject private var auth = AuthManager.shared
 
