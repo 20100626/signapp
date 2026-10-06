@@ -125,14 +125,20 @@ final class AuthManager: ObservableObject {
 
     private func performSignIn(appleID: String, password: String, allow2FA: Bool) async throws -> AuthSession {
         let anisette = try await AnisetteProvider.fetchAnisetteData()
+        // 注意：闭包必须显式标注为 VerificationHandler（即 @Sendable），
+        // 否则三元/if 推断会让闭包继承 @MainActor 隔离，导致无法转为 @Sendable
+        let interactiveHandler: DeveloperPortal.VerificationHandler = { [twoFactor] request in
+            try await twoFactor.handle(request)
+        }
+        let silentHandler: DeveloperPortal.VerificationHandler = { _ in
+            throw AuthError.twoFactorRequiredInBackground
+        }
         return try await portal.authenticate(
             appleID: appleID,
             password: password,
             anisetteData: anisette,
             xcodeVersion: "26.0",
-            verificationHandler: allow2FA
-                ? { [twoFactor] request in try await twoFactor.handle(request) }
-                : { _ in throw AuthError.twoFactorRequiredInBackground }
+            verificationHandler: allow2FA ? interactiveHandler : silentHandler
         )
     }
 
