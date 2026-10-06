@@ -25,6 +25,7 @@ targets:
     settings:
       GENERATE_INFOPLIST_FILE: "NO"
       INFOPLIST_FILE: "App/Info.plist"
+      CODE_SIGN_ENTITLEMENTS: "App/SignApp.entitlements"
       PRODUCT_BUNDLE_IDENTIFIER: "com.quseqi.signapp"
       MARKETING_VERSION: "0.1"
       CURRENT_PROJECT_VERSION: "1"
