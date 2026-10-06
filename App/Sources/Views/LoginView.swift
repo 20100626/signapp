@@ -5,6 +5,7 @@ import SideSign
 @MainActor
 struct LoginView: View {
     @ObservedObject private var auth = AuthManager.shared
+    @Environment(\.dismiss) private var dismiss
     @State private var appleID: String = ""
     @State private var password: String = ""
     @State private var showPassword = false
@@ -72,7 +73,10 @@ struct LoginView: View {
                         .font(.caption)
                 }
             }
-            .navigationTitle("签名助手")
+            .navigationTitle("登录 Apple ID")
+            .onChange(of: auth.state) { newState in
+                if case .signedIn = newState { dismiss() }
+            }
             .sheet(isPresented: twoFactorPresented) {
                 TwoFactorView(coordinator: auth.twoFactor)
             }
