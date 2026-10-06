@@ -97,6 +97,7 @@ private struct CodeEntryView: View {
                     set: { code = String($0.filter(\.isNumber).prefix(6)) }
                 ))
                 .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode) // 短信验证码自动填充
                 .submitLabel(.go)
                 .onSubmit { submit() }
             }
