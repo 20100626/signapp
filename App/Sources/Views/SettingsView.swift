@@ -45,6 +45,9 @@ struct SettingsView: View {
                 NavigationLink("配对管理") {
                     PairingView()
                 }
+                NavigationLink("自动续签") {
+                    RefreshStatusView()
+                }
             }
 
             Section("关于") {
