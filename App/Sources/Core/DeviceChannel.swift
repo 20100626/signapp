@@ -38,7 +38,7 @@ enum ChannelError: LocalizedError {
     }
 }
 
-final class DeviceChannel: Sendable {
+final class DeviceChannel: @unchecked Sendable {
     static let shared = DeviceChannel()
 
     private let muxer: any MinimuxerFacade = Minimuxer.shared
@@ -98,14 +98,14 @@ final class DeviceChannel: Sendable {
     /// TCP 直连 10.7.0.1:62078，判断隧道是否打通。
     func probeTunnel(timeout: TimeInterval = 4) async -> TunnelProbe {
         await withCheckedContinuation { cont in
-            let conn = NWConnection(host: "10.7.0.1", port: 62078, using: .tcp)
-            let state = LockedBox(false)
-            func finish(_ r: TunnelProbe) {
-                if state.take() { return }
-                conn.cancel()
+            let box = ConnBox(NWConnection(host: "10.7.0.1", port: 62078, using: .tcp))
+            let gate = LockedBox(false)
+            @Sendable func finish(_ r: TunnelProbe) {
+                if gate.take() { return }
+                box.conn.cancel()
                 cont.resume(returning: r)
             }
-            conn.stateUpdateHandler = { s in
+            box.conn.stateUpdateHandler = { s in
                 switch s {
                 case .ready:
                     finish(.ready)
@@ -122,7 +122,7 @@ final class DeviceChannel: Sendable {
                     break
                 }
             }
-            conn.start(queue: .global(qos: .userInitiated))
+            box.conn.start(queue: .global(qos: .userInitiated))
             DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
                 finish(.timeout)
             }
@@ -231,6 +231,12 @@ final class DeviceChannel: Sendable {
         default: return e.localizedDescription
         }
     }
+}
+
+// MARK: - 小工具：NWConnection 包装（Network 框架线程安全，按队列调度）
+private final class ConnBox: @unchecked Sendable {
+    let conn: NWConnection
+    init(_ c: NWConnection) { conn = c }
 }
 
 // MARK: - 小工具：线程安全的 Bool 盒子
