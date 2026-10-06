@@ -20,7 +20,8 @@ enum PairingError: LocalizedError {
     }
 }
 
-final class PairingManager: @unchecked Sendable {
+@MainActor
+final class PairingManager {
     static let shared = PairingManager()
 
     static let remoteRPFileName = "PairingFile_RemoteRP.plist"
@@ -91,9 +92,9 @@ final class PairingManager: @unchecked Sendable {
     /// - onPin: 握手中产生的 6 位 PIN，UI 大字展示，用户在对端设备上输入
     /// - onReady: 开始广播（serviceID, port）
     func startBroadcast(hostName: String = "SignApp",
-                        onPin: @escaping (String) -> Void,
-                        onReady: @escaping (String, Int) -> Void,
-                        completion: @escaping (Result<URL, Error>) -> Void) {
+                        onPin: @escaping @Sendable (String) -> Void,
+                        onReady: @escaping @Sendable (String, Int) -> Void,
+                        completion: @escaping @Sendable (Result<URL, Error>) -> Void) {
         let muxer = Minimuxer.shared
         muxer.wirelessPair.onPinReceived = { pin in
             DispatchQueue.main.async { onPin(pin) }
@@ -121,8 +122,8 @@ final class PairingManager: @unchecked Sendable {
     /// - requestPin: 需要用户输入对端屏幕上显示的 PIN 时回调，拿到 pin 后调 reply(pin)
     func triggerPair(ip: String, port: UInt16 = 49152,
                      hostName: String = "SignApp",
-                     requestPin: @escaping (@escaping (String) -> Void) -> Void,
-                     completion: @escaping (Result<URL, Error>) -> Void) {
+                     requestPin: @escaping @Sendable (@escaping @Sendable (String) -> Void) -> Void,
+                     completion: @escaping @Sendable (Result<URL, Error>) -> Void) {
         let muxer = Minimuxer.shared
         muxer.wirelessPair.onPinReceived = nil
         muxer.wirelessPair.onReadyToPair = nil
@@ -148,8 +149,8 @@ final class PairingManager: @unchecked Sendable {
 
     /// 本机自配对（实验）：trigger 指向本机 Wi-Fi IP 的 remotepairingd。
     /// iOS 是否响应、PIN 显示在哪，完全看系统心情，真机验证。
-    func trySelfPair(requestPin: @escaping (@escaping (String) -> Void) -> Void,
-                     completion: @escaping (Result<URL, Error>) -> Void) {
+    func trySelfPair(requestPin: @escaping @Sendable (@escaping @Sendable (String) -> Void) -> Void,
+                     completion: @escaping @Sendable (Result<URL, Error>) -> Void) {
         guard let ip = Self.wifiIPAddress() else {
             completion(.failure(PairingError.invalidFile("取不到本机 Wi-Fi IP（需连 Wi-Fi）")))
             return
