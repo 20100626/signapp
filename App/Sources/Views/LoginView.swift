@@ -40,6 +40,7 @@ struct LoginView: View {
                     Text("密码仅保存在本机钥匙串中，用于 7 天到期后自动续签，不会上传到任何地方。")
                         .font(.caption)
                 }
+                .disabled(isSigningIn)
 
                 Section {
                     Button {
@@ -76,6 +77,12 @@ struct LoginView: View {
                 }
             }
             .navigationTitle("登录 Apple ID")
+            .onAppear {
+                // 记住账号：预填上次登录的 Apple ID
+                if appleID.isEmpty, let saved = KeychainStore.shared.loadAppleID() {
+                    appleID = saved
+                }
+            }
             .onChange(of: auth.state) { newState in
                 if case .signedIn = newState { dismiss() }
             }
