@@ -19,11 +19,13 @@ struct SignProgressView: View {
     var body: some View {
         Form {
             // UDID（P2 临时手动输入）
-            Section("设备 UDID") {
+            Section {
                 TextField("输入本机 UDID", text: $udid)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.system(.body, design: .monospaced))
+            } header: {
+                Text("设备 UDID")
             } footer: {
                 Text("P2 临时方案：手动输入 UDID，用于在苹果账号下注册本机。P3 将改为自动获取。")
                     .font(.caption)
