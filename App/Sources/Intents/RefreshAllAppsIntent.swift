@@ -6,13 +6,15 @@ import Foundation
 // 作为 iOS 后台唤醒不足时的定时兜底 —— 比等系统启发式唤醒更可靠。
 @available(iOS 16.0, *)
 struct RefreshAllAppsIntent: AppIntent {
-    static var title: LocalizedStringResource = "续签全部 App"
-    static var description = IntentDescription("检查 3 天内到期的描述文件并自动续签")
+    // static let：满足 AppIntent 协议的 { get } 要求，且并发安全（Swift 6）
+    static let title: LocalizedStringResource = "续签全部 App"
+    static let description = IntentDescription("检查 3 天内到期的描述文件并自动续签")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let summary = await MainActor.run {
-            await RefreshManager.shared.refreshDueApps(manual: true)
-        }.summaryText
+        // 显式 @MainActor 标注：MainActor.run 的 body 必须是 @MainActor @Sendable
+        let summary: String = await MainActor.run { @MainActor in
+            await RefreshManager.shared.refreshDueApps(manual: true).summaryText
+        }
         return .result(dialog: IntentDialog(stringLiteral: summary))
     }
 }
