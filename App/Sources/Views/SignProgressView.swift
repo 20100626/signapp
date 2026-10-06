@@ -1,7 +1,7 @@
 import SwiftUI
 
-// MARK: - 签名进度页（P2）
-// UDID 目前手动输入（P2 临时方案，P3 改 minimuxer 自动获取）；之后按步骤跑流水线
+// MARK: - 签名进度页（P2/P3）
+// UDID：优先 minimuxer 自动获取（需先配对），失败时可手动输入兜底
 
 @MainActor
 struct SignProgressView: View {
@@ -11,6 +11,8 @@ struct SignProgressView: View {
     @State private var udid: String = KeychainStore.shared.loadDeviceUDID() ?? ""
     @State private var result: SignedApp?
     @State private var failedMessage: String?
+    @State private var fetchingUDID = false
+    @State private var udidHint: String = ""
 
     private var udidReady: Bool {
         !udid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -18,16 +20,27 @@ struct SignProgressView: View {
 
     var body: some View {
         Form {
-            // UDID（P2 临时手动输入）
+            // UDID：自动获取优先，手动输入兜底
             Section {
-                TextField("输入本机 UDID", text: $udid)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .font(.system(.body, design: .monospaced))
+                HStack {
+                    TextField("设备 UDID", text: $udid)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
+                    Button {
+                        autoFetchUDID()
+                    } label: {
+                        Text(fetchingUDID ? "获取中…" : "自动获取")
+                    }
+                    .disabled(fetchingUDID || pipeline.isRunning)
+                }
+                if !udidHint.isEmpty {
+                    Text(udidHint).font(.caption).foregroundStyle(.secondary)
+                }
             } header: {
                 Text("设备 UDID")
             } footer: {
-                Text("P2 临时方案：手动输入 UDID，用于在苹果账号下注册本机。P3 将改为自动获取。")
+                Text("自动获取需要先完成配对（首页 → 配对管理）。拿不到就手动输入，用于在苹果账号下注册本机。")
                     .font(.caption)
             }
 
@@ -58,9 +71,14 @@ struct SignProgressView: View {
                     LabeledContent("应用", value: result.name)
                     LabeledContent("Bundle ID", value: result.bundleID)
                     LabeledContent("描述文件有效期", value: result.expiryText)
-                    Text("IPA 已保存，可在 P3 安装到本机。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    NavigationLink {
+                        InstallView(app: result)
+                    } label: {
+                        Text("安装到本机")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.green)
                 }
             }
 
@@ -125,6 +143,27 @@ struct SignProgressView: View {
             } catch {
                 failedMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
+        }
+    }
+
+    private func autoFetchUDID() {
+        fetchingUDID = true
+        udidHint = ""
+        Task {
+            do {
+                let channel = DeviceChannel.shared
+                channel.configure()
+                // 需要配对文件先就绪
+                let pairing = try PairingManager.shared.activePairingContent()
+                try await channel.startEMProxy()
+                try await channel.start(pairingFileContent: pairing)
+                let fetched = try await channel.fetchUDID()
+                udid = fetched
+                udidHint = "已自动获取并保存。"
+            } catch {
+                udidHint = "自动获取失败：\((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)；可手动输入。"
+            }
+            fetchingUDID = false
         }
     }
 }
