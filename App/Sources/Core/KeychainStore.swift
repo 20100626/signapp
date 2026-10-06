@@ -100,7 +100,7 @@ final class KeychainStore: Sendable {
             return uuid
         }
         let uuid = UUID()
-        save(Data(uuid.uuidString.utf8), for: .anisetteUUID)
+        _ = save(Data(uuid.uuidString.utf8), for: .anisetteUUID)
         return uuid
     }
 
