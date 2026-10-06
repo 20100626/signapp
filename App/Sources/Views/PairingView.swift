@@ -162,10 +162,14 @@ struct PairingView: View {
         isBusy = true
         status = "正在尝试本机自配对…（需要连上 Wi-Fi）"
         PairingManager.shared.trySelfPair(requestPin: { reply in
-            pinTitle = "本机 remotepairingd 要求输入配对码（如果系统弹出了 PIN 请填入）："
-            pinReply = reply
-            awaitingPin = true
-        }, completion: pairDone)
+            Task { @MainActor in
+                pinTitle = "本机 remotepairingd 要求输入配对码（如果系统弹出了 PIN 请填入）："
+                pinReply = reply
+                awaitingPin = true
+            }
+        }, completion: { result in
+            Task { @MainActor in pairDone(result) }
+        })
     }
 
     private func startBroadcast() {
@@ -181,9 +185,18 @@ struct PairingView: View {
         broadcasting = true
         status = "正在广播…在另一台设备上搜索并连接本机"
         PairingManager.shared.startBroadcast(
-            onPin: { pin in broadcastPin = pin; status = "请在对端设备上输入上面的配对码" },
-            onReady: { _, _ in status = "广播中，等待对端连接…" },
-            completion: pairDone
+            onPin: { pin in
+                Task { @MainActor in
+                    broadcastPin = pin
+                    status = "请在对端设备上输入上面的配对码"
+                }
+            },
+            onReady: { _, _ in
+                Task { @MainActor in status = "广播中，等待对端连接…" }
+            },
+            completion: { result in
+                Task { @MainActor in pairDone(result) }
+            }
         )
     }
 
@@ -193,10 +206,14 @@ struct PairingView: View {
         isBusy = true
         status = "正在连接 \(ip)…"
         PairingManager.shared.triggerPair(ip: ip, requestPin: { reply in
-            pinTitle = "请输入对端设备屏幕上显示的 6 位配对码："
-            pinReply = reply
-            awaitingPin = true
-        }, completion: pairDone)
+            Task { @MainActor in
+                pinTitle = "请输入对端设备屏幕上显示的 6 位配对码："
+                pinReply = reply
+                awaitingPin = true
+            }
+        }, completion: { result in
+            Task { @MainActor in pairDone(result) }
+        })
     }
 
     private func pairDone(_ result: Result<URL, Error>) {
