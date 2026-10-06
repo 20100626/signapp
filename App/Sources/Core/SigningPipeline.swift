@@ -259,13 +259,17 @@ final class SigningPipeline: ObservableObject {
         try? fm.removeItem(at: destURL)
         try fm.moveItem(at: repackedURL, to: destURL)
 
+        // appex 列表供 P4 续签用（主 App 除外）
+        let appexIDs = Array(allBundleIDs.dropFirst())
         let record = SignedApp(
             bundleID: finalBundleID,
             name: bundle.name,
             version: bundle.version,
             profileExpiry: earliestExpiry == .distantFuture ? Date().addingTimeInterval(7 * 86400) : earliestExpiry,
             ipaRelativePath: "Signed/\(destURL.lastPathComponent)",
-            signedAt: Date()
+            signedAt: Date(),
+            appexBundleIDs: appexIDs.isEmpty ? nil : appexIDs,
+            lastRefreshAt: nil
         )
         SignedAppStore.shared.upsert(record)
         return record
