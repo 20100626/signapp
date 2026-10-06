@@ -56,6 +56,22 @@ struct HomeView: View {
                     }
                 }
 
+                Section("设备") {
+                    NavigationLink {
+                        PairingView()
+                    } label: {
+                        HStack {
+                            Image(systemName: "cable.connector")
+                                .foregroundStyle(.tint)
+                            Text("配对管理")
+                            Spacer()
+                            Text(PairingManager.shared.hasPairingFile() ? "已配对" : "未配对")
+                                .font(.caption)
+                                .foregroundStyle(PairingManager.shared.hasPairingFile() ? .green : .secondary)
+                        }
+                    }
+                }
+
                 Section("签名") {
                     NavigationLink {
                         ImportView()
@@ -74,16 +90,20 @@ struct HomeView: View {
                             .foregroundStyle(.tertiary)
                     } else {
                         ForEach(store.apps) { app in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(app.name).font(.headline)
-                                Text(app.bundleID)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                Text("描述文件\(app.expiryText)")
-                                    .font(.caption)
-                                    .foregroundStyle(app.daysUntilExpiry < 0 ? .red : .secondary)
+                            NavigationLink {
+                                InstallView(app: app)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(app.name).font(.headline)
+                                    Text(app.bundleID)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    Text("描述文件\(app.expiryText)")
+                                        .font(.caption)
+                                        .foregroundStyle(app.daysUntilExpiry < 0 ? .red : .secondary)
+                                }
+                                .padding(.vertical, 4)
                             }
-                            .padding(.vertical, 4)
                             .swipeActions {
                                 Button(role: .destructive) {
                                     store.remove(app)
