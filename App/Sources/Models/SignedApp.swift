@@ -8,11 +8,15 @@ struct SignedApp: Codable, Identifiable, Hashable {
     let bundleID: String
     let name: String
     let version: String
-    /// 描述文件过期日（免费号 7 天）。P4 续签依据。
-    let profileExpiry: Date
+    /// 描述文件过期日（免费号 7 天）。P4 续签依据，续签后更新。
+    var profileExpiry: Date
     /// 签好 IPA 在 Documents 下的相对路径，如 "Signed/xxx-signed.ipa"
     let ipaRelativePath: String
     let signedAt: Date
+    /// appex 的 Bundle ID 列表（P2 签名时写入，供 P4 续签；老记录为 nil 则只续主 App）
+    var appexBundleIDs: [String]?
+    /// 上次续签时间（P4 写入）
+    var lastRefreshAt: Date?
 
     /// 过期剩余天数（负数表示已过期）
     var daysUntilExpiry: Int {
