@@ -2,6 +2,7 @@ import SwiftUI
 import SideSign
 
 // MARK: - 登录页
+@MainActor
 struct LoginView: View {
     @ObservedObject private var auth = AuthManager.shared
     @State private var appleID: String = ""
