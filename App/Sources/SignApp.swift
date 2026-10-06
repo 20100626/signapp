@@ -14,21 +14,16 @@ struct SignApp: App {
 }
 
 // MARK: - 根视图（@MainActor：持有 AuthManager 单例）
+// 登录不再是进 App 的门槛：直接进首页，需要时才弹登录
 @MainActor
 struct RootView: View {
     @StateObject private var auth = AuthManager.shared
 
     var body: some View {
-        Group {
-            if auth.isSignedIn {
-                HomeView()
-            } else {
-                LoginView()
+        HomeView()
+            .onAppear {
+                auth.restoreFromKeychain()
             }
-        }
-        .onAppear {
-            auth.restoreFromKeychain()
-        }
     }
 }
 
@@ -37,23 +32,48 @@ struct RootView: View {
 struct HomeView: View {
     @ObservedObject private var auth = AuthManager.shared
     @StateObject private var store = SignedAppStore.shared
+    @State private var showLoginSheet = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section("账号") {
-                    HStack {
-                        Text("Apple ID")
-                        Spacer()
-                        Text(auth.signedInAppleID ?? "-")
-                            .foregroundStyle(.secondary)
+                    if auth.isSignedIn {
+                        HStack {
+                            Text("Apple ID")
+                            Spacer()
+                            Text(auth.signedInAppleID ?? "-")
+                                .foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            Text("团队")
+                            Spacer()
+                            Text(auth.team.map { "\($0.name)" } ?? "加载中…")
+                                .foregroundStyle(.secondary)
+                        }
+                        Button(role: .destructive) {
+                            auth.signOut()
+                        } label: {
+                            Text("退出登录")
+                        }
+                    } else {
+                        Button {
+                            showLoginSheet = true
+                        } label: {
+                            HStack {
+                                Image(systemName: "person.crop.circle.badge.plus")
+                                    .foregroundStyle(.tint)
+                                Text("登录 Apple ID")
+                                Spacer()
+                                Text("签名时需要")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
-                    HStack {
-                        Text("团队")
-                        Spacer()
-                        Text(auth.team.map { "\($0.name)" } ?? "加载中…")
-                            .foregroundStyle(.secondary)
-                    }
+                } footer: {
+                    Text("只有在签名或续签时才需要登录，平时不用登。")
+                        .font(.caption)
                 }
 
                 Section("设备") {
@@ -113,20 +133,20 @@ struct HomeView: View {
                             }
                         }
                     }
-                }
-
-                Section {
-                    Button(role: .destructive) {
-                        auth.signOut()
-                    } label: {
-                        Text("退出登录")
-                    }
-                } footer: {
-                    Text("退出登录将清除本机钥匙串中的会话与密码。")
-                        .font(.caption)
-                }
             }
             .navigationTitle("签名助手")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                }
+            }
+            .sheet(isPresented: $showLoginSheet) {
+                LoginView()
+            }
         }
     }
 }
