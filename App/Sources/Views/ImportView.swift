@@ -66,7 +66,7 @@ struct ImportView: View {
                         .foregroundStyle(.tint)
                     Text("导入 IPA 文件")
                         .font(.headline)
-                    Text("从"文件"App 或其他位置选择 .ipa，\n签名助手会在本机为它签名。")
+                    Text("从文件 App 或其他位置选择 .ipa，\n签名助手会在本机为它签名。")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
