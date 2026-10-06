@@ -11,7 +11,8 @@ targets:
     sources:
       - path: App/Sources
     settings:
+      GENERATE_INFOPLIST_FILE: "NO"
+      INFOPLIST_FILE: "App/Info.plist"
       PRODUCT_BUNDLE_IDENTIFIER: "com.quseqi.signapp"
-      INFOPLIST_KEY_CFBundleDisplayName: "签名助手"
       MARKETING_VERSION: "0.1"
       CURRENT_PROJECT_VERSION: "1"
