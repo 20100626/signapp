@@ -11,10 +11,8 @@ struct RefreshAllAppsIntent: AppIntent {
     static let description = IntentDescription("检查 3 天内到期的描述文件并自动续签")
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        // 显式 @MainActor 标注：MainActor.run 的 body 必须是 @MainActor @Sendable
-        let summary: String = await MainActor.run { @MainActor in
-            await RefreshManager.shared.refreshDueApps(manual: true).summaryText
-        }
-        return .result(dialog: IntentDialog(stringLiteral: summary))
+        // perform() 本身是 async：直接 await 调用 @MainActor 的方法，编译器自动 hop
+        let result = await RefreshManager.shared.refreshDueApps(manual: true)
+        return .result(dialog: IntentDialog(stringLiteral: result.summaryText))
     }
 }
