@@ -133,6 +133,7 @@ struct HomeView: View {
                             }
                         }
                     }
+                }
             }
             .navigationTitle("签名助手")
             .toolbar {
