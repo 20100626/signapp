@@ -166,7 +166,7 @@ struct ConfirmView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("Bundle ID") {
+            Section {
                 TextField("Bundle ID", text: $pending.finalBundleID)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -175,6 +175,8 @@ struct ConfirmView: View {
                         .font(.caption)
                         .foregroundStyle(.orange)
                 }
+            } header: {
+                Text("Bundle ID")
             } footer: {
                 Text("Bundle ID 决定了在苹果开发者账号下注册的 App ID。")
                     .font(.caption)
