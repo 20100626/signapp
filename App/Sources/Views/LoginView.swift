@@ -15,6 +15,24 @@ struct LoginView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // 品牌头
+                Section {
+                    VStack(spacing: 10) {
+                        Image(systemName: "signature")
+                            .font(.system(size: 52, weight: .medium))
+                            .foregroundStyle(.tint)
+                            .padding(.top, 8)
+                        Text("登录 Apple ID")
+                            .font(.title3.bold())
+                        Text("登录后即可为 IPA 签名\n密码仅保存在本机钥匙串，用于 7 天自动续签")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                }
+
                 Section {
                     TextField("Apple ID（邮箱）", text: $appleID)
                         .keyboardType(.emailAddress)
@@ -36,8 +54,7 @@ struct LoginView: View {
                 } header: {
                     Text("Apple ID 登录")
                 } footer: {
-                    // 用户已确认接受：密码仅存本机钥匙串，用于 7 天自动续签
-                    Text("密码仅保存在本机钥匙串中，用于 7 天到期后自动续签，不会上传到任何地方。")
+                    Text("密码不会上传到任何地方。")
                         .font(.caption)
                 }
                 .disabled(isSigningIn)
@@ -50,20 +67,28 @@ struct LoginView: View {
                             Spacer()
                             if case .signingIn = auth.state {
                                 ProgressView()
+                                    .tint(.white)
+                                Text("登录中…")
                             } else {
-                                Text("登录")
+                                Text("登录").bold()
                             }
                             Spacer()
                         }
                     }
-                    .disabled(isSigningIn)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(isSigningIn || !canSubmit)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 if case .failed(let message) = auth.state {
                     Section {
-                        Text(message)
-                            .foregroundStyle(.red)
-                            .font(.callout)
+                        Label {
+                            Text(message).font(.callout)
+                        } icon: {
+                            Image(systemName: "exclamationmark.circle.fill")
+                        }
+                        .foregroundStyle(.red)
                     }
                 }
 
@@ -95,6 +120,11 @@ struct LoginView: View {
     private var isSigningIn: Bool {
         if case .signingIn = auth.state { return true }
         return false
+    }
+
+    /// 输入完整才允许点登录
+    private var canSubmit: Bool {
+        !appleID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !password.isEmpty
     }
 
     private var twoFactorPresented: Binding<Bool> {
