@@ -1,0 +1,17 @@
+name: SignApp
+
+options:
+  deploymentTarget:
+    iOS: "16.0"
+
+targets:
+  SignApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: "com.quseqi.signapp"
+      INFOPLIST_KEY_CFBundleDisplayName: "签名助手"
+      MARKETING_VERSION: "0.1"
+      CURRENT_PROJECT_VERSION: "1"
