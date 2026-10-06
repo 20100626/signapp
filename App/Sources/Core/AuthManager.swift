@@ -206,10 +206,24 @@ final class AuthManager: ObservableObject {
     // MARK: - 错误文案
 
     static func friendlyMessage(for error: Error) -> String {
+        // 网络层错误：给中文提示，不直接抛英文
+        if let urlError = error as? URLError {
+            switch urlError.code {
+            case .timedOut:
+                return "连接超时，请检查网络后重试；也可去设置里更换 anisette 服务器"
+            case .notConnectedToInternet, .networkConnectionLost:
+                return "网络未连接，请检查网络后重试"
+            case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
+                return "连不上登录服务器，请检查网络或更换 anisette 服务器后重试"
+            default:
+                return "网络错误，请检查网络后重试（\(urlError.code.rawValue)）"
+            }
+        }
         if let portalError = error as? DeveloperPortalError {
             switch portalError {
             case .incorrectCredentials: return "Apple ID 或密码不正确"
-            case .appSpecificPasswordRequired: return "该账号需要应用专用密码，请前往 appleid.apple.com 生成"
+            case .appSpecificPasswordRequired:
+                return "苹果要求该账号使用应用专用密码登录：前往 appleid.apple.com → 登录与安全 → 生成专用密码，回到这里用专用密码代替账号密码登录"
             case .requiresTwoFactorAuthentication: return "需要双重认证"
             case .incorrectVerificationCode: return "验证码不正确，请重试"
             case .tooManyAttempts: return "尝试次数过多，请稍后再试"
