@@ -5,7 +5,6 @@ import SideSign
 // 由 TwoFactorCoordinator 驱动：pendingRequest 非空时由 LoginView 以 sheet 弹出
 struct TwoFactorView: View {
     @ObservedObject var coordinator: TwoFactorCoordinator
-    @State private var code: String = ""
 
     var body: some View {
         NavigationStack {
@@ -23,9 +22,6 @@ struct TwoFactorView: View {
                     Button("取消") { coordinator.cancel() }
                 }
             }
-        }
-        .onChange(of: coordinator.pendingRequest) { _ in
-            code = ""
         }
     }
 
@@ -56,30 +52,53 @@ struct TwoFactorView: View {
             }
 
         case .trustedDevice(let error):
-            codeEntryView(hint: "验证码已发送到你的受信任设备", error: error)
+            CodeEntryView(
+                hint: "验证码已发送到你的受信任设备",
+                error: error,
+                onSubmit: { coordinator.respond(.verificationCode($0)) }
+            )
+            .id("code-device-\(error ?? "")")
 
         case .sms(_, _, let error):
-            codeEntryView(hint: "验证码已通过短信发送", error: error)
+            CodeEntryView(
+                hint: "验证码已通过短信发送",
+                error: error,
+                onSubmit: { coordinator.respond(.verificationCode($0)) }
+            )
+            .id("code-sms-\(error ?? "")")
 
         case .voice(_, _, let error):
-            codeEntryView(hint: "验证码将通过语音来电告知", error: error)
+            CodeEntryView(
+                hint: "验证码将通过语音来电告知",
+                error: error,
+                onSubmit: { coordinator.respond(.verificationCode($0)) }
+            )
+            .id("code-voice-\(error ?? "")")
         }
     }
+}
 
-    private func codeEntryView(hint: String, error: String?) -> some View {
+// MARK: - 验证码输入（独立视图：request 变化时 .id() 变化，@State 自动重置）
+private struct CodeEntryView: View {
+    let hint: String
+    let error: String?
+    let onSubmit: (String) -> Void
+
+    @State private var code: String = ""
+
+    var body: some View {
         Form {
             Section {
                 Text(hint)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                TextField("6 位验证码", text: $code)
-                    .keyboardType(.numberPad)
-                    .onChange(of: code) { _, newValue in
-                        let digits = newValue.filter(\.isNumber)
-                        code = String(digits.prefix(6))
-                    }
-                    .submitLabel(.go)
-                    .onSubmit { submitCode() }
+                TextField("6 位验证码", text: Binding(
+                    get: { code },
+                    set: { code = String($0.filter(\.isNumber).prefix(6)) }
+                ))
+                .keyboardType(.numberPad)
+                .submitLabel(.go)
+                .onSubmit { submit() }
             }
             if let error, !error.isEmpty {
                 Section {
@@ -89,14 +108,14 @@ struct TwoFactorView: View {
                 }
             }
             Section {
-                Button("验证") { submitCode() }
+                Button("验证") { submit() }
                     .disabled(code.count != 6)
             }
         }
     }
 
-    private func submitCode() {
+    private func submit() {
         guard code.count == 6 else { return }
-        coordinator.respond(.verificationCode(code))
+        onSubmit(code)
     }
 }
