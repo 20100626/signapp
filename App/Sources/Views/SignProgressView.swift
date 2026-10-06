@@ -13,6 +13,7 @@ struct SignProgressView: View {
     @State private var failedMessage: String?
     @State private var fetchingUDID = false
     @State private var udidHint: String = ""
+    @State private var showLoginSheet = false
 
     private var udidReady: Bool {
         !udid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -106,6 +107,9 @@ struct SignProgressView: View {
         }
         .navigationTitle("签名")
         .navigationBarBackButtonHidden(pipeline.isRunning)
+        .sheet(isPresented: $showLoginSheet) {
+            LoginView()
+        }
     }
 
     private func stepIcon(for step: SignStep) -> some View {
@@ -141,7 +145,12 @@ struct SignProgressView: View {
                 )
                 result = record
             } catch {
-                failedMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                if case SignError.notSignedIn = error {
+                    // 无会话：弹出登录，登完用户点"重新签名"
+                    showLoginSheet = true
+                } else {
+                    failedMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                }
             }
         }
     }
