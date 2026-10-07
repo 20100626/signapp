@@ -15,37 +15,7 @@ struct PendingSign: Hashable {
     let iconURL: URL?
 }
 
-// MARK: - 文件选择器（UIKit 桥接）
-struct DocumentPicker: UIViewControllerRepresentable {
-    var onPick: (URL) -> Void
-    var onCancel: () -> Void
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let ipaType = UTType(filenameExtension: "ipa") ?? .data
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [ipaType])
-        picker.delegate = context.coordinator
-        picker.allowsMultipleSelection = false
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let parent: DocumentPicker
-        init(_ parent: DocumentPicker) { self.parent = parent }
-
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard let url = urls.first else { return }
-            parent.onPick(url)
-        }
-
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            parent.onCancel()
-        }
-    }
-}
+// MARK: - 文件选择器：用 SwiftUI 原生 fileImporter（sheet+UIKit 桥接在真机上点选经常无回调）
 
 // MARK: - 导入页
 @MainActor
@@ -91,14 +61,17 @@ struct ImportView: View {
             }
         }
         .navigationTitle("导入 IPA")
-        .sheet(isPresented: $showPicker) {
-            DocumentPicker(
-                onPick: { url in
-                    showPicker = false
-                    importIPA(from: url)
-                },
-                onCancel: { showPicker = false }
-            )
+        .fileImporter(
+            isPresented: $showPicker,
+            allowedContentTypes: [UTType(filenameExtension: "ipa") ?? .data, .zip],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { importIPA(from: url) }
+            case .failure(let err):
+                error = "选择文件失败：\(err.localizedDescription)"
+            }
         }
     }
 
